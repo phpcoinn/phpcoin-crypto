@@ -6,6 +6,13 @@
   "main": "dist/phpcoin-crypto.cjs",
   "module": "dist/phpcoin-crypto.mjs",
   "browser": "dist/phpcoin-crypto.browser.js",
+  "exports": {
+    ".": {
+      "import": "./dist/phpcoin-crypto.mjs",
+      "require": "./dist/phpcoin-crypto.cjs",
+      "browser": "./dist/phpcoin-crypto.browser.js"
+    }
+  },
   "scripts": {
     "build:browser": "browserify index.cjs -o dist/phpcoin-crypto.browser.js -s phpcoinCrypto",
     "build:browser:min": "browserify index.cjs -s phpcoinCrypto | terser -c -m -o dist/phpcoin-crypto.browser.min.js --source-map",
