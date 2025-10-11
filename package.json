@@ -1,9 +1,17 @@
 {
   "name": "phpcoin-crypto",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "Javascript crypto functions for PHP Coin",
-  "main": "index.js",
-  "scripts": {},
+  "type": "module",
+  "main": "dist/phpcoin-crypto.cjs",
+  "module": "dist/phpcoin-crypto.mjs",
+  "browser": "dist/phpcoin-crypto.browser.js",
+  "scripts": {
+    "build:browser": "browserify index.cjs -o dist/phpcoin-crypto.browser.js -s phpcoinCrypto",
+    "build:browser:min": "browserify index.cjs -s phpcoinCrypto | terser -c -m -o dist/phpcoin-crypto.browser.min.js --source-map",
+    "build:esm": "rollup -c",
+    "build": "npm run build:browser && npm run build:browser:min && npm run build:esm"
+  },
   "author": "",
   "license": "ISC",
   "dependencies": {
@@ -11,5 +19,16 @@
     "base-58": "0.0.1",
     "starkbank-ecdsa": "^1.1.4",
     "uuid": "^9.0.0"
+  },
+  "devDependencies": {
+    "@rollup/plugin-commonjs": "^25.0.8",
+    "@rollup/plugin-inject": "^5.0.5",
+    "@rollup/plugin-json": "^6.1.0",
+    "@rollup/plugin-node-resolve": "^15.3.1",
+    "@rollup/plugin-terser": "^0.4.4",
+    "browserify": "^17.0.0",
+    "rollup": "^4.52.4",
+    "rollup-plugin-polyfill-node": "^0.13.0",
+    "terser": "^5.44.0"
   }
 }

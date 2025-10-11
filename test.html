@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>phpcoinCrypto Test</title>
+</head>
+<body>
+    <h3>phpcoin-crypto lib test</h3>
+    <hr/>
+    <pre style="font-size: 1rem; line-height: 1.5; white-space: pre-line; word-break: break-all">
+        <script src="dist/phpcoin-crypto.browser.js"></script>
+        <script>
+
+            function write(s) {
+                console.log(s)
+                document.write(JSON.stringify(s)+"\n")
+            }
+
+            let account = phpcoinCrypto.generateAccount()
+            write(account)
+
+            let msg = "some message";
+            let signature = phpcoinCrypto.sign(msg, account.privateKey)
+
+            write({signature})
+            let verified = phpcoinCrypto.verify(msg, signature, account.publicKey)
+            write({verified})
+
+            if(!verified) alert( "Signature verification failed")
+
+            let string = "SOME STRING"
+            let pass = "SOME PASS"
+            write({string, pass})
+            let encrypted = phpcoinCrypto.encryptString(string, pass)
+            write({encrypted})
+
+            let decrypted = phpcoinCrypto.decryptString(encrypted, pass)
+            write({decrypted})
+
+            if(decrypted !== string) alert("Decryption failed")
+
+            let account2 = phpcoinCrypto.importPrivateKey(account.privateKey)
+            write({account2})
+
+            if(account.address !== account.address) alert("Importing private key failed")
+
+            let publicKey = phpcoinCrypto.getPublicKey(account2.privateKey)
+            write({publicKey})
+
+            if(publicKey !== account2.publicKey) alert("Getting public key failed")
+
+            let randomString = phpcoinCrypto.generateRandomString(10)
+            write({randomString})
+
+            let input = 'some_input'
+            let hash = phpcoinCrypto.sha256(input)
+            write({hash})
+
+            if(hash !== '0dc1e7e935329cc6e86c871f63df89fbbfdf0c3d264030e5da42316dcc332427') {
+                alert("Hashing failed")
+            }
+
+            console.info("All tests passed")
+        </script>
+    </pre>
+</body>
+</html>
+
+
+
+

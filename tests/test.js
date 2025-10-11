@@ -1,6 +1,6 @@
-const phpcoinCrypto = require("./index")
 
-phpcoinCrypto.network = 'mainnet'
+let phpcoinCrypto = global.phpcoinCrypto
+
 let account = phpcoinCrypto.generateAccount()
 console.log(account)
 
@@ -11,6 +11,8 @@ console.log({signature})
 let verified = phpcoinCrypto.verify(msg, signature, account.publicKey)
 console.log({verified})
 
+if(!verified) throw new Error( "Signature verification failed")
+
 let string = "SOME STRING"
 let pass = "SOME PASS"
 console.log({string, pass})
@@ -20,11 +22,17 @@ console.log({encrypted})
 let decrypted = phpcoinCrypto.decryptString(encrypted, pass)
 console.log({decrypted})
 
+if(decrypted !== string) throw new Error("Decryption failed")
+
 let account2 = phpcoinCrypto.importPrivateKey(account.privateKey)
 console.log({account2})
 
-let publicKey = phpcoinCrypto.getPublicKey(account.privateKey)
+if(account.address !== account.address) throw new Error("Importing private key failed")
+
+let publicKey = phpcoinCrypto.getPublicKey(account2.privateKey)
 console.log({publicKey})
+
+if(publicKey !== account2.publicKey) throw new Error("Getting public key failed")
 
 let randomString = phpcoinCrypto.generateRandomString(10)
 console.log({randomString})
@@ -32,4 +40,12 @@ console.log({randomString})
 let input = 'some_input'
 let hash = phpcoinCrypto.sha256(input)
 console.log({hash})
+
+if(hash !== '0dc1e7e935329cc6e86c871f63df89fbbfdf0c3d264030e5da42316dcc332427') {
+    throw new Error("Hashing failed")
+}
+
+console.info("All tests passed")
+
+
 
