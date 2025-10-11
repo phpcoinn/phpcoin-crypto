@@ -3,12 +3,12 @@
   "version": "1.1.1",
   "description": "Javascript crypto functions for PHP Coin",
   "type": "module",
-  "main": "dist/phpcoin-crypto.cjs",
-  "module": "dist/phpcoin-crypto.mjs",
+  "main": "dist/phpcoin-crypto.esm.js",
+  "module": "index.cjs",
   "browser": "dist/phpcoin-crypto.browser.js",
   "exports": {
     ".": {
-      "import": "./dist/phpcoin-crypto.mjs",
+      "import": "./dist/",
       "require": "./dist/phpcoin-crypto.cjs",
       "browser": "./dist/phpcoin-crypto.browser.js"
     }
