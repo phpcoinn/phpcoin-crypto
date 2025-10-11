@@ -8,8 +8,8 @@
   "browser": "dist/phpcoin-crypto.browser.js",
   "exports": {
     ".": {
-      "import": "./dist/",
-      "require": "./dist/phpcoin-crypto.cjs",
+      "import": "./dist/phpcoin-crypto.esm.js",
+      "require": "index.cjs",
       "browser": "./dist/phpcoin-crypto.browser.js"
     }
   },
