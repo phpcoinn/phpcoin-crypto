@@ -1,6 +1,6 @@
 {
   "name": "phpcoin-crypto",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Javascript crypto functions for PHP Coin",
   "type": "module",
   "main": "dist/phpcoin-crypto.cjs",
