@@ -9,7 +9,7 @@
   "exports": {
     ".": {
       "import": "./dist/phpcoin-crypto.esm.js",
-      "require": "index.cjs",
+      "require": "./index.cjs",
       "browser": "./dist/phpcoin-crypto.browser.js"
     }
   },
