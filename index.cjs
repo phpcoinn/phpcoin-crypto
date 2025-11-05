@@ -99,8 +99,13 @@ function privateKeyToPem(privateKeyBase58) {
 }
 
 module.exports = {
-    generateAccount() {
-        let privateKey = new PrivateKey();
+    generateAccount(string = null) {
+        let privateKey
+        if(string) {
+            privateKey = PrivateKey.fromString(string);
+        } else {
+            privateKey = new PrivateKey();
+        }
         let privateKeyPem = privateKey.toPem()
         let privateKeyB58 = pem2coin(privateKeyPem)
         let publicKey = privateKey.publicKey();

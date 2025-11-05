@@ -45,6 +45,13 @@ if(hash !== '0dc1e7e935329cc6e86c871f63df89fbbfdf0c3d264030e5da42316dcc332427') 
     throw new Error("Hashing failed")
 }
 
+let deterministicAccount = phpcoinCrypto.generateAccount('hu4748D3536')
+console.log(deterministicAccount)
+
+if(deterministicAccount.address !== 'PkJZr6jkLjFqocknPKWciewAuiLJuVifJD') {
+    throw new Error("Deterministic account failed")
+}
+
 console.info("All tests passed")
 
 

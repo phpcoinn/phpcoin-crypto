@@ -1,6 +1,6 @@
 {
   "name": "phpcoin-crypto",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Javascript crypto functions for PHP Coin",
   "type": "module",
   "main": "dist/phpcoin-crypto.esm.js",
@@ -17,11 +17,14 @@
     "build:browser": "browserify index.cjs -o dist/phpcoin-crypto.browser.js -s phpcoinCrypto",
     "build:browser:min": "browserify index.cjs -s phpcoinCrypto | terser -c -m -o dist/phpcoin-crypto.browser.min.js --source-map",
     "build:esm": "rollup -c",
-    "build": "npm run build:browser && npm run build:browser:min && npm run build:esm"
+    "build": "npm run build:browser && npm run build:browser:min && npm run build:esm",
+    "test": "node tests/test.cjs",
+    "test-esm": "node tests/test-dist-esm.mjs"
   },
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@starkbank/ecdsa": "^0.0.3",
     "argon2": "^0.30.3",
     "base-58": "0.0.1",
     "starkbank-ecdsa": "^1.1.4",

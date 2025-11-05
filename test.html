@@ -61,6 +61,13 @@
                 alert("Hashing failed")
             }
 
+            let deterministicAccount = phpcoinCrypto.generateAccount("jdaru85345j346")
+            write(deterministicAccount)
+
+            if(deterministicAccount.address !== 'PsbAPHcZ2bAhLt4NRWEBqY5L5Keu9Km4ZN') {
+                alert("Deterministic account failed")
+            }
+
             console.info("All tests passed")
         </script>
     </pre>
