@@ -5,6 +5,8 @@ const Ecdsa = ellipticcurve.Ecdsa;
 const PrivateKey = ellipticcurve.PrivateKey;
 const PublicKey = ellipticcurve.PublicKey;
 const Signature = ellipticcurve.Signature;
+const md5 = require("md5")
+const bigInt = require("big-integer")
 
 const chain_prefix = "38"
 
@@ -98,6 +100,28 @@ function privateKeyToPem(privateKeyBase58) {
     return privateKey
 }
 
+function generateDeterministicAccount(input, salt) {
+    const md5Input = md5(input + salt);
+    const hashBytes = crypto.createHash('sha256').update(md5Input).digest();
+    const privKeyInt = bigInt.fromArray([...hashBytes], 256);
+
+    const secp256k1N = bigInt("FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141", 16);
+    let finalPrivKey = privKeyInt.mod(secp256k1N);
+
+    if (finalPrivKey.equals(bigInt.zero)) {
+        finalPrivKey = finalPrivKey.add(bigInt.one);
+    }
+
+    // Convert to regular string without '0x' prefix
+    const privateKeyHex = finalPrivKey.toString(16).padStart(64, '0');
+
+    // Convert hex string to binary string
+    const privateKeyBin = Buffer.from(privateKeyHex, 'hex').toString('binary');
+
+    return module.exports.generateAccount(privateKeyBin)
+}
+
+
 module.exports = {
     generateAccount(string = null) {
         let privateKey
@@ -189,7 +213,8 @@ module.exports = {
     sha256(input) {
         return crypto.createHash('sha256').update(input).digest('hex');
     },
-    verifyAddress
+    verifyAddress,
+    generateDeterministicAccount
 }
 
 
