@@ -27,14 +27,14 @@
     "base-58": "0.0.1",
     "big-integer": "^1.6.52",
     "md5": "^2.3.0",
-    "starkbank-ecdsa": "^1.1.4"
+    "starkbank-ecdsa": "1.2.0"
   },
   "devDependencies": {
-    "@rollup/plugin-commonjs": "^25.0.8",
+    "@rollup/plugin-commonjs": "29.0.3",
     "@rollup/plugin-json": "^6.1.0",
-    "@rollup/plugin-node-resolve": "^15.3.1",
+    "@rollup/plugin-node-resolve": "16.0.3",
     "browserify": "^17.0.0",
-    "rollup": "^4.52.4",
-    "terser": "^5.44.0"
+    "rollup": "4.61.0",
+    "terser": "5.48.0"
   }
 }

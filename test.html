@@ -1,79 +1,193 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>phpcoinCrypto Test</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>phpcoin-crypto Demo</title>
+  <style>
+    :root {
+      --bg: #f4f8fc;
+      --panel: #ffffff;
+      --text: #1f2937;
+      --muted: #5f7288;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --btn: #0f766e;
+      --btn-hover: #0d9488;
+      --border: #d7e1ec;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+      background: radial-gradient(1200px 700px at 10% -10%, #dbeafe 0%, var(--bg) 55%);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+
+    .card {
+      width: min(980px, 100%);
+      background: linear-gradient(180deg, #ffffff 0%, var(--panel) 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(28, 53, 87, 0.12);
+    }
+
+    .header {
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--border);
+    }
+    .title {
+      margin: 0;
+      font-size: 1.1rem;
+      letter-spacing: 0.02em;
+    }
+    .subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      background: var(--btn);
+      color: #e6fffb;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--btn-hover); }
+
+    .status {
+      margin-left: auto;
+      align-self: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .ok { color: var(--ok); }
+    .warn { color: var(--warn); }
+
+    pre {
+      margin: 0;
+      padding: 18px 22px 22px;
+      max-height: 70vh;
+      overflow: auto;
+      line-height: 1.55;
+      font-size: 0.92rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
 </head>
 <body>
-    <h3>phpcoin-crypto lib test</h3>
-    <hr/>
-    <pre style="font-size: 1rem; line-height: 1.5; white-space: pre-line; word-break: break-all">
-        <script src="dist/phpcoin-crypto.browser.js"></script>
-        <script>
+  <section class="card">
+    <div class="header">
+      <h1 class="title">phpcoin-crypto Browser Test</h1>
+      <p class="subtitle">Generate account, sign/verify, encrypt/decrypt, import key, hash, deterministic account</p>
+    </div>
+    <div class="controls">
+      <button id="run-tests">Run All Tests</button>
+      <button id="clear-log">Clear Log</button>
+      <div id="status" class="status">Ready</div>
+    </div>
+    <pre id="log"></pre>
+  </section>
 
-            function write(s) {
-                console.log(s)
-                document.write(JSON.stringify(s)+"\n")
-            }
+  <script src="dist/phpcoin-crypto.browser.js"></script>
+  <script>
+    const logEl = document.getElementById("log");
+    const statusEl = document.getElementById("status");
 
-            let account = phpcoinCrypto.generateAccount()
-            write(account)
+    function write(label, data) {
+      const line = label ? label + ": " : "";
+      logEl.textContent += line + JSON.stringify(data, null, 2) + "\n\n";
+      console.log(label || "log", data);
+    }
 
-            let msg = "some message";
-            let signature = phpcoinCrypto.sign(msg, account.privateKey)
+    function setStatus(text, cls) {
+      statusEl.textContent = text;
+      statusEl.className = "status " + (cls || "");
+    }
 
-            write({signature})
-            let verified = phpcoinCrypto.verify(msg, signature, account.publicKey)
-            write({verified})
+    function assert(condition, message) {
+      if (!condition) throw new Error(message);
+    }
 
-            if(!verified) alert( "Signature verification failed")
+    function runAllTests() {
+      logEl.textContent = "";
+      setStatus("Running...", "warn");
 
-            let string = "SOME STRING"
-            let pass = "SOME PASS"
-            write({string, pass})
-            let encrypted = phpcoinCrypto.encryptString(string, pass)
-            write({encrypted})
+      try {
+        const account = phpcoinCrypto.generateAccount();
+        write("account", account);
 
-            let decrypted = phpcoinCrypto.decryptString(encrypted, pass)
-            write({decrypted})
+        const msg = "some message";
+        const signature = phpcoinCrypto.sign(msg, account.privateKey);
+        write("signature", { signature });
 
-            if(decrypted !== string) alert("Decryption failed")
+        const verified = phpcoinCrypto.verify(msg, signature, account.publicKey);
+        write("verify", { verified });
+        assert(verified, "Signature verification failed");
 
-            let account2 = phpcoinCrypto.importPrivateKey(account.privateKey)
-            write({account2})
+        const plain = "SOME STRING";
+        const pass = "SOME PASS";
+        const encrypted = phpcoinCrypto.encryptString(plain, pass);
+        write("encrypted", { encrypted });
 
-            if(account.address !== account.address) alert("Importing private key failed")
+        const decrypted = phpcoinCrypto.decryptString(encrypted, pass);
+        write("decrypted", { decrypted });
+        assert(decrypted === plain, "Decryption failed");
 
-            let publicKey = phpcoinCrypto.getPublicKey(account2.privateKey)
-            write({publicKey})
+        const imported = phpcoinCrypto.importPrivateKey(account.privateKey);
+        write("imported", imported);
+        assert(imported.address === account.address, "Importing private key failed");
 
-            if(publicKey !== account2.publicKey) alert("Getting public key failed")
+        const publicKey = phpcoinCrypto.getPublicKey(imported.privateKey);
+        write("publicKey", { publicKey });
+        assert(publicKey === imported.publicKey, "Getting public key failed");
 
-            let randomString = phpcoinCrypto.generateRandomString(10)
-            write({randomString})
+        const randomString = phpcoinCrypto.generateRandomString(10);
+        write("randomString", { randomString });
 
-            let input = 'some_input'
-            let hash = phpcoinCrypto.sha256(input)
-            write({hash})
+        const input = "some_input";
+        const hash = phpcoinCrypto.sha256(input);
+        write("hash", { hash });
+        assert(hash === "0dc1e7e935329cc6e86c871f63df89fbbfdf0c3d264030e5da42316dcc332427", "Hashing failed");
 
-            if(hash !== '0dc1e7e935329cc6e86c871f63df89fbbfdf0c3d264030e5da42316dcc332427') {
-                alert("Hashing failed")
-            }
+        const deterministicAccount = phpcoinCrypto.generateDeterministicAccount("abc", "123");
+        write("deterministicAccount", deterministicAccount);
+        assert(deterministicAccount.address === "PccNcR5ftNNGQr6zcq3Eqhnredn7usdn73", "Deterministic account failed");
 
-            let deterministicAccount = phpcoinCrypto.generateDeterministicAccount("abc", "123")
-            write(deterministicAccount)
+        setStatus("All tests passed", "ok");
+      } catch (err) {
+        write("error", { message: err.message });
+        setStatus("Failed: " + err.message, "warn");
+      }
+    }
 
-            if(deterministicAccount.address !== 'PccNcR5ftNNGQr6zcq3Eqhnredn7usdn73') {
-                alert("Deterministic account failed")
-            }
+    document.getElementById("run-tests").addEventListener("click", runAllTests);
+    document.getElementById("clear-log").addEventListener("click", () => {
+      logEl.textContent = "";
+      setStatus("Ready");
+    });
 
-            console.info("All tests passed")
-        </script>
-    </pre>
+    runAllTests();
+  </script>
 </body>
 </html>
-
-
 
 
