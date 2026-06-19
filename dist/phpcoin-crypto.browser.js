@@ -4,6 +4,7 @@ const ellipticcurve = require("starkbank-ecdsa");
 const Base58 = require("base-58")
 const crypto = require("crypto");
 const Ecdsa = ellipticcurve.Ecdsa;
+const EcdsaMath = require("starkbank-ecdsa/ellipticcurve/math");
 const PrivateKey = ellipticcurve.PrivateKey;
 const PublicKey = ellipticcurve.PublicKey;
 const Signature = ellipticcurve.Signature;
@@ -100,6 +101,123 @@ function privateKeyToPem(privateKeyBase58) {
         + '\n-----END EC PRIVATE KEY-----\n'
     let privateKey = PrivateKey.fromPem(private_key_pem)
     return privateKey
+}
+
+const ASYM_INFO = Buffer.from('PHPCoin asymmetric encryption v1', 'utf8')
+
+function bytesToBase64(bytes) {
+    return Buffer.from(bytes).toString('base64')
+}
+
+function base64ToBytes(base64) {
+    return new Uint8Array(Buffer.from(base64, 'base64'))
+}
+
+function toFixedLengthBytes(value, length) {
+    const hex = value.toString(16).padStart(length * 2, '0')
+    return Buffer.from(hex, 'hex')
+}
+
+function normalizePrivateKeyPem(privateKeyInput) {
+    if (typeof privateKeyInput === 'string') {
+        return privateKeyInput.includes('BEGIN ')
+            ? privateKeyInput
+            : coin2pem(privateKeyInput, true)
+    }
+    if (privateKeyInput && typeof privateKeyInput.privatePem === 'string') {
+        return privateKeyInput.privatePem
+    }
+    if (privateKeyInput && typeof privateKeyInput.privateKey === 'string') {
+        return coin2pem(privateKeyInput.privateKey, true)
+    }
+    throw new Error('Invalid private key')
+}
+
+function normalizePublicKeyPem(publicKeyInput) {
+    if (typeof publicKeyInput === 'string') {
+        return publicKeyInput.includes('BEGIN ')
+            ? publicKeyInput
+            : coin2pem(publicKeyInput, false)
+    }
+    if (publicKeyInput && typeof publicKeyInput.publicPem === 'string') {
+        return publicKeyInput.publicPem
+    }
+    if (publicKeyInput && typeof publicKeyInput.publicKey === 'string') {
+        return coin2pem(publicKeyInput.publicKey, false)
+    }
+    throw new Error('Invalid public key')
+}
+
+function deriveSharedSecret(privateKeyInput, publicKeyInput) {
+    const privateKeyPem = normalizePrivateKeyPem(privateKeyInput)
+    const publicKeyPem = normalizePublicKeyPem(publicKeyInput)
+    const privateKey = PrivateKey.fromPem(privateKeyPem)
+    const publicKey = PublicKey.fromPem(publicKeyPem)
+    const sharedPoint = EcdsaMath.multiply(
+        publicKey.point,
+        privateKey.secret,
+        privateKey.curve.N,
+        privateKey.curve.A,
+        privateKey.curve.P
+    )
+    if (sharedPoint.isAtInfinity()) {
+        throw new Error('Invalid shared secret')
+    }
+    return toFixedLengthBytes(sharedPoint.x, privateKey.curve.length())
+}
+
+function deriveAesKey(sharedSecret) {
+    const salt = Buffer.alloc(32, 0)
+    const prk = crypto.createHmac('sha256', salt).update(sharedSecret).digest()
+    let previous = Buffer.alloc(0)
+    const blocks = []
+    while (Buffer.concat(blocks).length < 32) {
+        const counter = Buffer.from([blocks.length + 1])
+        previous = crypto.createHmac('sha256', prk)
+            .update(Buffer.concat([previous, ASYM_INFO, counter]))
+            .digest()
+        blocks.push(previous)
+    }
+    return Buffer.concat(blocks).subarray(0, 32)
+}
+
+function encryptWithSecret(plaintext, sharedSecret) {
+    const key = deriveAesKey(sharedSecret)
+    const iv = crypto.randomBytes(12)
+    const cipher = crypto.createCipheriv('aes-256-gcm', key, iv)
+    cipher.setAAD(ASYM_INFO)
+    const ciphertext = Buffer.concat([
+        cipher.update(String(plaintext), 'utf8'),
+        cipher.final()
+    ])
+    const tag = cipher.getAuthTag()
+    return {
+        iv: bytesToBase64(iv),
+        tag: bytesToBase64(tag),
+        ciphertext: bytesToBase64(ciphertext)
+    }
+}
+
+function decryptWithSecret(payload, sharedSecret) {
+    const key = deriveAesKey(sharedSecret)
+    const iv = base64ToBytes(String(payload.iv || ''))
+    const ciphertext = Buffer.from(base64ToBytes(String(payload.ciphertext || '')))
+    const tag = base64ToBytes(String(payload.tag || ''))
+    if (ciphertext.length === 0 || tag.length !== 16) {
+        throw new Error('Invalid ciphertext payload')
+    }
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv)
+    decipher.setAAD(ASYM_INFO)
+    decipher.setAuthTag(tag)
+    const decrypted = Buffer.concat([
+        decipher.update(ciphertext),
+        decipher.final()
+    ])
+    return decrypted.toString('utf8')
+}
+
+function generateKeyPair() {
+    return module.exports.generateAccount()
 }
 
 function generateDeterministicAccount(input, salt) {
@@ -568,6 +686,48 @@ module.exports = {
     },
     verifyAddress,
     generateDeterministicAccount,
+    generateEncryptionKeyPair() {
+        const account = generateKeyPair()
+        const privatePem = coin2pem(account.privateKey, true)
+        const publicPem = PrivateKey.fromPem(privatePem).publicKey().toPem()
+        return {
+            ...account,
+            privatePem,
+            publicPem
+        }
+    },
+    encryptForPublicKey(plaintext, recipientPublicKey) {
+        const recipientKey = typeof recipientPublicKey === 'object' && recipientPublicKey.publicKey
+            ? recipientPublicKey.publicKey
+            : recipientPublicKey
+        const ephemeral = module.exports.generateEncryptionKeyPair()
+        const sharedSecret = deriveSharedSecret(ephemeral.privatePem, recipientKey)
+        const encrypted = encryptWithSecret(plaintext, sharedSecret)
+        const payload = {
+            alg: 'ECDH-secp256k1+A256GCM',
+            iv: encrypted.iv,
+            tag: encrypted.tag,
+            epk: ephemeral.publicKey,
+            ciphertext: encrypted.ciphertext
+        }
+        return Buffer.from(JSON.stringify(payload)).toString('base64')
+    },
+    decryptWithPrivateKey(payload, recipientPrivateKey) {
+        if (!payload) {
+            throw new Error('Invalid encrypted payload')
+        }
+        const decoded = typeof payload === 'string'
+            ? JSON.parse(Buffer.from(payload, 'base64').toString('utf8'))
+            : payload
+        const recipientPem = typeof recipientPrivateKey === 'object' && recipientPrivateKey.privatePem
+            ? recipientPrivateKey.privatePem
+            : recipientPrivateKey
+        const ephemeralKey = typeof decoded.epk === 'object' && decoded.epk.publicKey
+            ? decoded.epk.publicKey
+            : decoded.epk
+        const sharedSecret = deriveSharedSecret(recipientPem, ephemeralKey)
+        return decryptWithSecret(decoded, sharedSecret)
+    },
     connectWallet,
     signTransactionWithWallet,
     walletListen,
@@ -592,10 +752,8 @@ module.exports = {
     }
 }
 
-
-
 }).call(this)}).call(this,require("buffer").Buffer)
-},{"base-58":3,"big-integer":5,"buffer":55,"crypto":73,"md5":156,"starkbank-ecdsa":249}],2:[function(require,module,exports){
+},{"base-58":3,"big-integer":5,"buffer":55,"crypto":73,"md5":156,"starkbank-ecdsa":249,"starkbank-ecdsa/ellipticcurve/math":238}],2:[function(require,module,exports){
 (function (global){(function (){
 'use strict';
 

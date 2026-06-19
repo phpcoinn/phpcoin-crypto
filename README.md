@@ -30,7 +30,7 @@ npm run test-esm
 ```
 
 Browser demo:
-- open `test.html`
+- open `test.html` for account/signing/encryption smoke checks, including browser asymmetric ECDH round-trips
 
 ## Usage (Node/CommonJS)
 
@@ -66,9 +66,11 @@ const hash = phpcoinCrypto.sha256("some_input");
 - `sha256(input)`
 - `generateRandomString(length)`
 - `generateDeterministicAccount(input, salt)`
+- `generateEncryptionKeyPair()`
+- `encryptForPublicKey(plaintext, recipientPublicKey)` returns a base64 packet string
+- `decryptWithPrivateKey(payloadBase64, recipientPrivateKey)`
 
 Browser wallet flow helpers:
 - `connectWallet(options)`
 - `signTransactionWithWallet(options)`
 - `walletListen(options)`
-

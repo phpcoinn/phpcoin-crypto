@@ -45,6 +45,22 @@ if(hash !== '0dc1e7e935329cc6e86c871f63df89fbbfdf0c3d264030e5da42316dcc332427') 
     throw new Error("Hashing failed")
 }
 
+let asymAccount = phpcoinCrypto.generateEncryptionKeyPair()
+console.log(asymAccount)
+
+let asymEncrypted = phpcoinCrypto.encryptForPublicKey('asym message', asymAccount.publicKey)
+console.log({asymEncrypted})
+if (typeof asymEncrypted !== 'string') {
+    throw new Error("Asymmetric encryption should return a base64 string")
+}
+
+let asymDecrypted = phpcoinCrypto.decryptWithPrivateKey(asymEncrypted, asymAccount.privateKey)
+console.log({asymDecrypted})
+
+if(asymDecrypted !== 'asym message') {
+    throw new Error("Asymmetric encryption failed")
+}
+
 let deterministicAccount = phpcoinCrypto.generateDeterministicAccount('abc', '123')
 console.log(deterministicAccount)
 
@@ -57,6 +73,3 @@ if(deterministicAccount.address !== 'PccNcR5ftNNGQr6zcq3Eqhnredn7usdn73') {
 
 
 console.info("All tests passed")
-
-
-

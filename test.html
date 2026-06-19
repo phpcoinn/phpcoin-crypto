@@ -97,7 +97,7 @@
   <section class="card">
     <div class="header">
       <h1 class="title">phpcoin-crypto Browser Test</h1>
-      <p class="subtitle">Generate account, sign/verify, encrypt/decrypt, import key, hash, deterministic account</p>
+      <p class="subtitle">Generate account, sign/verify, encrypt/decrypt, import key, hash, deterministic account, asymmetric ECDH round-trip</p>
     </div>
     <div class="controls">
       <button id="run-tests">Run All Tests</button>
@@ -172,6 +172,17 @@
         write("deterministicAccount", deterministicAccount);
         assert(deterministicAccount.address === "PccNcR5ftNNGQr6zcq3Eqhnredn7usdn73", "Deterministic account failed");
 
+        const asymAccount = phpcoinCrypto.generateEncryptionKeyPair();
+        write("asymAccount", asymAccount);
+
+        const asymEncrypted = phpcoinCrypto.encryptForPublicKey("asym message", asymAccount.publicKey);
+        write("asymEncrypted", { asymEncrypted });
+        assert(typeof asymEncrypted === "string", "Asymmetric encryption should return a base64 string");
+
+        const asymDecrypted = phpcoinCrypto.decryptWithPrivateKey(asymEncrypted, asymAccount.privateKey);
+        write("asymDecrypted", { asymDecrypted });
+        assert(asymDecrypted === "asym message", "Asymmetric encryption failed");
+
         setStatus("All tests passed", "ok");
       } catch (err) {
         write("error", { message: err.message });
@@ -189,5 +200,3 @@
   </script>
 </body>
 </html>
-
-
